@@ -1,0 +1,45 @@
+{
+  "name": "logic-package-fixer",
+  "version": "0.1.0",
+  "description": "Restore Logic Pro projects and other macOS packages that OneDrive, Google Drive and other cloud drives turned into .pkgf archives on download",
+  "keywords": [
+    "logic-pro",
+    "logicx",
+    "pkgf",
+    "onedrive",
+    "google-drive",
+    "cloud-storage",
+    "macos",
+    "package",
+    "bundle",
+    "restore",
+    "cli"
+  ],
+  "license": "MIT",
+  "author": "Ricardo Fiel",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ricardofiel/logic-package-fixer.git"
+  },
+  "homepage": "https://github.com/ricardofiel/logic-package-fixer#readme",
+  "bugs": {
+    "url": "https://github.com/ricardofiel/logic-package-fixer/issues"
+  },
+  "type": "module",
+  "bin": {
+    "logic-package-fixer": "src/cli.js",
+    "pkgf-fix": "src/cli.js"
+  },
+  "files": [
+    "src"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test \"test/*.test.js\""
+  },
+  "dependencies": {
+    "tar": "^8.1.5"
+  }
+}
