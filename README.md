@@ -36,10 +36,11 @@ replaces hundreds, the project can't end up half-synced, and the macOS
 metadata that only a Mac can store (Finder comments, resource forks)
 survives the trip.
 
-The `.pkgf` files checked so far came from OneDrive, and their contents
-show it packs packages into one file on the Mac:
+Cloud drives such as OneDrive, Google Drive and others pack packages into
+one file on the Mac, in the drive's desktop app. The `.pkgf` files examined so
+far (from OneDrive, for example) show this:
 
-- They are tar archives, while OneDrive's website downloads ordinary
+- They are tar archives, while the drive's website downloads ordinary
   folders as ZIP files, so the archive wasn't made at download time.
 - They contain `._name` files, the format macOS uses for metadata when it
   writes an archive. So the archive was built on a Mac, by the desktop app.
@@ -52,9 +53,8 @@ with the app you never see a `.pkgf`. The website doesn't unpack it: it
 hands you the stored file as it is, with `.pkgf` added. Your browser saves
 it, macOS doesn't recognise the extension, and Logic can't open it.
 
-Other cloud drives have to deal with packages too, and may do it the same
-way or differently. If yours gives you a `.pkgf` this tool can't read, see
-[Other archive formats](#other-archive-formats).
+Each drive may pack packages a little differently. If yours gives you a
+`.pkgf` this tool can't read, see [Other archive formats](#other-archive-formats).
 
 ## Install
 
