@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import { detectFormat, inspect, restore, RestoreError } from '../src/restore.js';
@@ -108,6 +108,48 @@ describe('restore', () => {
     const forced = await restore(file, { force: true });
     assert.equal(forced.status, 'restored');
     assert.ok(!(await exists(path.join(target, 'stale'))));
+  });
+
+  it('with deleteOriginal, deletes the .pkgf of a project that already has everything', async () => {
+    const { file, target } = await pkgfFixture();
+    await restore(file);
+    // Saving in Logic changes files; that must not block the delete.
+    await writeFile(path.join(target, 'projectData'), 'edited in Logic, now a different size');
+    const dry = await restore(file, { deleteOriginal: true, dryRun: true });
+    assert.equal(dry.deleted, true);
+    assert.match(dry.reason, /would be deleted/);
+    assert.ok(await exists(file));
+    const r = await restore(file, { deleteOriginal: true });
+    assert.equal(r.status, 'skipped');
+    assert.equal(r.deleted, true);
+    assert.ok(!(await exists(file)));
+    assert.ok(await exists(target));
+  });
+
+  it('with deleteOriginal, keeps the .pkgf when the existing project lacks something', async () => {
+    const { file, target } = await pkgfFixture();
+    await restore(file);
+    await rm(path.join(target, 'Media', 'Audio Files', 'kick.wav'));
+    const r = await restore(file, { deleteOriginal: true });
+    assert.equal(r.status, 'skipped');
+    assert.equal(r.deleted, false);
+    assert.match(r.reason, /lacks Media\/Audio Files\/kick\.wav/);
+    assert.ok(await exists(file));
+  });
+
+  it('with deleteOriginal, ignores "._" files and handles "./" paths when checking', async () => {
+    const dir = await tempDir();
+    const file = path.join(dir, 'dot.logicx.pkgf');
+    await makeTar(file, [{ path: './' }, { path: './._7' }, ...wrappedLogicEntries('./7'), { path: './7/Media/._x' }]);
+    await mkdir(path.join(dir, 'dot.logicx'));
+    const target = path.join(dir, 'dot.logicx');
+    for (const e of wrappedLogicEntries('.')) {
+      const p = path.join(target, e.path);
+      if (e.path.endsWith('/')) await mkdir(p, { recursive: true });
+      else await writeFile(p, 'x');
+    }
+    const r = await restore(file, { deleteOriginal: true });
+    assert.equal(r.deleted, true, r.reason);
   });
 
   it('writes nothing on a dry run', async () => {

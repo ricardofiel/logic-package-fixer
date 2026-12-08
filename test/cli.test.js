@@ -31,6 +31,11 @@ it('restores every .pkgf in the current directory', async () => {
   ]);
   const again = await run([], dir);
   assert.match(again.stdout, /restored 0, skipped 2, failed 0/);
+  const preview = await run(['--delete', '-n'], dir);
+  assert.match(preview.stdout, /would restore 0, skipped 2, would delete 2, failed 0/);
+  const clean = await run(['--delete'], dir);
+  assert.match(clean.stdout, /restored 0, skipped 2, deleted 2, failed 0/);
+  assert.deepEqual((await readdir(dir)).sort(), ['one.logicx', 'two.logicx']);
 });
 
 it('restores a single file argument', async () => {

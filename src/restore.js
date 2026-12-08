@@ -1,5 +1,5 @@
 import { createReadStream } from 'node:fs';
-import { mkdir, open, rename, rm, stat, unlink } from 'node:fs/promises';
+import { lstat, mkdir, open, rename, rm, stat, unlink } from 'node:fs/promises';
 import path from 'node:path';
 import { extract, list } from 'tar';
 import { mergeAppleDoubleTree } from './appledouble.js';
@@ -107,6 +107,62 @@ export async function inspect(file) {
   return { entries, totalSize, strip, wrapper: wrapped ? [...tops][0] : null };
 }
 
+/**
+ * Check that a package on disk holds everything in the archive: each
+ * entry exists with the same type. Sizes aren't compared, because Logic
+ * rewrites project files when you save. AppleDouble "._" files are skipped,
+ * since restoring merges them into the files they describe.
+ *
+ * @param {string} file the .pkgf archive
+ * @param {string} target the package directory
+ * @param {boolean} wrapped the archive has a wrapper folder to drop, from inspect()
+ * @returns {Promise<string[]>} entries missing or of another type
+ */
+export async function findMissing(file, target, wrapped) {
+  const paths = [];
+  await list({
+    file,
+    onEntry: (e) => {
+      const segs = parts(e.path).slice(wrapped ? 1 : 0);
+      if (segs.length === 0 || segs.at(-1).startsWith('._')) return;
+      paths.push({ rel: segs.join('/'), type: e.type });
+    },
+  });
+  const missing = [];
+  for (const { rel, type } of paths) {
+    let s;
+    try {
+      s = await lstat(path.join(target, ...rel.split('/')));
+    } catch {
+      missing.push(rel);
+      continue;
+    }
+    const ok =
+      type === 'Directory'
+        ? s.isDirectory()
+        : type === 'SymbolicLink'
+          ? s.isSymbolicLink()
+          : s.isFile();
+    if (!ok) missing.push(rel);
+  }
+  return missing;
+}
+
+/**
+ * Read a .pkgf file's format and index, or throw a RestoreError.
+ * @param {string} file
+ */
+async function readArchive(file) {
+  const format = await detectFormat(file);
+  if (format === 'zip') {
+    throw new RestoreError(
+      'this is a ZIP archive, which is not supported yet. Please open an issue with details of where it came from.',
+    );
+  }
+  if (format === 'unknown') throw new RestoreError('not a tar archive');
+  return inspect(file);
+}
+
 /** @param {string} p */
 async function exists(p) {
   try {
@@ -139,7 +195,8 @@ export let activePartial = null;
  * @property {string} [outDir]       where to write the package (default: next to the .pkgf)
  * @property {boolean} [force]       replace an existing package
  * @property {boolean} [dryRun]      inspect only, write nothing
- * @property {boolean} [deleteOriginal] remove the .pkgf after success
+ * @property {boolean} [deleteOriginal] remove the .pkgf after success, or when
+ *   the package already exists and holds everything in the archive
  * @property {(read: number, total: number) => void} [onProgress]
  */
 
@@ -150,6 +207,7 @@ export let activePartial = null;
  * @property {string} [reason]
  * @property {Awaited<ReturnType<typeof inspect>>} [info]
  * @property {number} [metadataMerged] AppleDouble files turned back into macOS metadata
+ * @property {boolean} [deleted] the .pkgf was deleted (or would be, on a dry run)
  * @property {string[]} warnings
  */
 
@@ -170,19 +228,37 @@ export async function restore(file, opts = {}) {
   const warnings = [];
 
   if (!opts.force && (await exists(target))) {
-    return { status: 'skipped', target, reason: 'already exists (use --force to replace)', warnings };
+    if (!opts.deleteOriginal) {
+      return { status: 'skipped', target, reason: 'already exists (use --force to replace)', warnings };
+    }
+    // The project was restored before. Delete the archive only if nothing
+    // in it would be lost.
+    const info = await readArchive(file);
+    const missing = await findMissing(file, target, info.wrapper !== null);
+    if (missing.length) {
+      const more = missing.length > 1 ? ` and ${missing.length - 1} more` : '';
+      return {
+        status: 'skipped',
+        target,
+        reason: `already exists but lacks ${missing[0]}${more} from the archive, so the .pkgf was kept`,
+        info,
+        deleted: false,
+        warnings,
+      };
+    }
+    if (!opts.dryRun) await unlink(file);
+    return {
+      status: 'skipped',
+      target,
+      reason: `already exists with everything in the archive, so the .pkgf ${opts.dryRun ? 'would be' : 'was'} deleted`,
+      info,
+      deleted: true,
+      warnings,
+    };
   }
 
-  const format = await detectFormat(file);
-  if (format === 'zip') {
-    throw new RestoreError(
-      'this is a ZIP archive, which is not supported yet. Please open an issue with details of where it came from.',
-    );
-  }
-  if (format === 'unknown') throw new RestoreError('not a tar archive');
-
-  const info = await inspect(file);
-  if (opts.dryRun) return { status: 'dry-run', target, info, warnings };
+  const info = await readArchive(file);
+  if (opts.dryRun) return { status: 'dry-run', target, info, deleted: !!opts.deleteOriginal, warnings };
 
   await mkdir(outDir, { recursive: true });
   const free = await freeSpace(outDir);
@@ -240,5 +316,5 @@ export async function restore(file, opts = {}) {
 
   if (opts.deleteOriginal) await unlink(file);
 
-  return { status: 'restored', target, info, metadataMerged, warnings };
+  return { status: 'restored', target, info, metadataMerged, deleted: !!opts.deleteOriginal, warnings };
 }

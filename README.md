@@ -43,6 +43,19 @@ npm install -g logic-package-fixer
 
 It runs on macOS only, like Logic Pro.
 
+### From source
+
+```sh
+git clone https://github.com/ricardofiel/logic-package-fixer.git
+cd logic-package-fixer
+npm install
+npm link
+```
+
+`npm link` makes the `logic-package-fixer` and `pkgf-fix` commands run your
+copy of the code. If you switch Node versions (for example with nvm), run it
+again. To remove the commands: `npm unlink -g logic-package-fixer`.
+
 ## Usage
 
 ```sh
@@ -64,16 +77,42 @@ logic-package-fixer -n -r ~/Music
 | `-r, --recursive` | also search subfolders                                             |
 | `-o, --out <dir>` | put restored projects in `<dir>` instead of next to each `.pkgf`   |
 | `-f, --force`     | replace a project that already exists                              |
-| `--delete`        | delete each `.pkgf` once it has been restored                      |
+| `--delete`        | delete each `.pkgf` once it has been restored (see below)          |
 | `-n, --dry-run`   | show what would happen and change nothing                          |
 | `-q, --quiet`     | print only errors and the summary                                  |
 | `-v, --verbose`   | print more detail                                                  |
 
 The command `pkgf-fix` does the same thing and is shorter to type.
 
-The `.pkgf` files are kept unless you pass `--delete`. A project that
-already exists is skipped unless you pass `--force`. The exit code is 0 when
-nothing failed, 1 when a file couldn't be restored and 2 for a bad option.
+A project that already exists is skipped unless you pass `--force`. With
+`-r`, the search doesn't look inside existing packages (such as `.logicx`
+folders), `node_modules` or `.git`.
+
+Each run ends with a summary such as `restored 4, skipped 0, failed 0`. The
+exit code is 0 when nothing failed, 1 when a file couldn't be restored and 2
+for a bad option.
+
+### Deleting the `.pkgf` files
+
+The `.pkgf` files are kept unless you pass `--delete`. A good routine is to
+restore, open each project in Logic, and then run the tool again with
+`--delete`:
+
+```sh
+logic-package-fixer           # restore
+# ...open the projects in Logic...
+logic-package-fixer --delete  # clean up
+```
+
+With `--delete`, a `.pkgf` is deleted:
+
+- right after its project has been restored, or
+- if its project already exists and has every file and folder that is in the
+  archive. File sizes aren't compared, because Logic rewrites project files
+  when you save. If anything is missing, the `.pkgf` is kept and the tool
+  says which file.
+
+Deleted files skip the Trash. Add `-n` to see what would be deleted first.
 
 ## What it does
 
@@ -89,6 +128,9 @@ For each `<name>.pkgf` file:
    (Finder comments, resource forks and other extended attributes), the same
    way macOS's own `tar` would.
 5. Clears the "downloaded from the internet" quarantine flag.
+6. For a `.logicx`, warns if the result doesn't look like a Logic project
+   (no `Alternatives` folder or `Resources/ProjectInformation.plist`).
+7. With `--delete`, deletes the `.pkgf`.
 
 ## Avoiding it next time
 
@@ -99,11 +141,21 @@ For each `<name>.pkgf` file:
 
 ## Other archive formats
 
-The tool reads tar archives, the format cloud drives have been seen to use. If your
-cloud drive gives you a `.pkgf` file in another format, the tool says so
-and changes nothing. Please
-[open an issue](https://github.com/ricardofiel/logic-package-fixer/issues) and
-say which service it came from.
+The tool reads tar archives, which is what the `.pkgf` files checked so far
+contain. If your cloud drive gives you a `.pkgf` file in another format, the
+tool says so and changes nothing. Please
+[open an issue](https://github.com/ricardofiel/logic-package-fixer/issues)
+and say which service it came from.
+
+## Development
+
+```sh
+npm install
+npm test
+```
+
+The tests build small `.pkgf` archives on the fly, so no sample files are
+needed. GitHub Actions runs them on macOS for every push.
 
 ## License
 

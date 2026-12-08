@@ -18,7 +18,8 @@ Options:
   -r, --recursive     also scan subdirectories
   -o, --out <dir>     write restored packages to <dir> (default: next to each .pkgf)
   -f, --force         replace a package that already exists
-      --delete        delete each .pkgf after it has been restored
+      --delete        delete each .pkgf once it has been restored, or when its
+                      project already exists and holds everything in it
   -n, --dry-run       show what would be done, write nothing
   -q, --quiet         print only errors and the summary
   -v, --verbose       print more detail
@@ -90,7 +91,7 @@ export async function main(argv = process.argv.slice(2)) {
     return errors.length ? 1 : 0;
   }
 
-  const counts = { restored: 0, skipped: 0, failed: errors.length };
+  const counts = { restored: 0, skipped: 0, deleted: 0, failed: errors.length };
   const showProgress = !o.quiet && process.stdout.isTTY;
 
   for (const file of files) {
@@ -129,10 +130,11 @@ export async function main(argv = process.argv.slice(2)) {
           `    ${r.info.entries} entries, ${
             r.info.wrapper ? `wrapper folder "${r.info.wrapper}" removed` : 'no wrapper folder'
           }${r.metadataMerged ? `, macOS metadata restored for ${r.metadataMerged} item(s)` : ''}${
-            o.delete && r.status === 'restored' ? ', original deleted' : ''
+            r.deleted ? (r.status === 'restored' ? ', .pkgf deleted' : ', .pkgf would be deleted') : ''
           }`,
         );
       }
+      if (r.deleted) counts.deleted++;
       for (const w of r.warnings) error(`  ! ${w}`);
     } catch (err) {
       clearLine();
@@ -142,7 +144,8 @@ export async function main(argv = process.argv.slice(2)) {
   }
 
   const label = o['dry-run'] ? 'would restore' : 'restored';
-  const summary = `${label} ${counts.restored}, skipped ${counts.skipped}, failed ${counts.failed}`;
+  const deleted = o.delete ? `, ${o['dry-run'] ? 'would delete' : 'deleted'} ${counts.deleted}` : '';
+  const summary = `${label} ${counts.restored}, skipped ${counts.skipped}${deleted}, failed ${counts.failed}`;
   process.stdout.write(o.quiet ? `${summary}\n` : `\n${summary}\n`);
   return counts.failed ? 1 : 0;
 }
