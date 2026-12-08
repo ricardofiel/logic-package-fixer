@@ -48,7 +48,7 @@ function parts(p) {
 /**
  * Read the whole archive index (no extraction) and decide how to unpack it.
  *
- * OneDrive wraps the package contents in one folder with a numeric name,
+ * Cloud drives wrap the package contents in one folder with a numeric name,
  * so a single top-level directory is stripped. An archive whose entries sit
  * at the root is the package contents itself, so nothing is stripped.
  *

@@ -4,20 +4,20 @@ import { readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import { detectFormat, inspect, restore, RestoreError } from '../src/restore.js';
-import { makeTar, oneDriveLogicEntries, tempDir } from './helpers.js';
+import { makeTar, wrappedLogicEntries, tempDir } from './helpers.js';
 
 const exists = (p) => stat(p).then(() => true, () => false);
 
-async function oneDriveFixture(name = 'song.logicx') {
+async function pkgfFixture(name = 'song.logicx') {
   const dir = await tempDir();
   const file = path.join(dir, `${name}.pkgf`);
-  await makeTar(file, oneDriveLogicEntries());
+  await makeTar(file, wrappedLogicEntries());
   return { dir, file, target: path.join(dir, name) };
 }
 
 describe('detectFormat', () => {
   it('recognises tar, zip, gzip and unknown data', async () => {
-    const { file, dir } = await oneDriveFixture();
+    const { file, dir } = await pkgfFixture();
     assert.equal(await detectFormat(file), 'tar');
     const zip = path.join(dir, 'a.pkgf');
     await writeFile(zip, Buffer.from([0x50, 0x4b, 0x03, 0x04, 0, 0, 0, 0]));
@@ -33,7 +33,7 @@ describe('detectFormat', () => {
 
 describe('inspect', () => {
   it('strips a single wrapper folder', async () => {
-    const { file } = await oneDriveFixture();
+    const { file } = await pkgfFixture();
     const info = await inspect(file);
     assert.equal(info.strip, 1);
     assert.equal(info.wrapper, '42465074');
@@ -54,14 +54,14 @@ describe('inspect', () => {
   it('ignores a root AppleDouble file when finding the wrapper', async () => {
     const dir = await tempDir();
     const file = path.join(dir, 'x.logicx.pkgf');
-    await makeTar(file, [{ path: '._123' }, ...oneDriveLogicEntries('123')]);
+    await makeTar(file, [{ path: '._123' }, ...wrappedLogicEntries('123')]);
     assert.equal((await inspect(file)).strip, 1);
   });
 
   it('handles "./" prefixed paths', async () => {
     const dir = await tempDir();
     const file = path.join(dir, 'x.logicx.pkgf');
-    await makeTar(file, [{ path: './' }, ...oneDriveLogicEntries('./9')]);
+    await makeTar(file, [{ path: './' }, ...wrappedLogicEntries('./9')]);
     const info = await inspect(file);
     assert.equal(info.strip, 2);
     assert.equal(info.wrapper, '9');
@@ -70,7 +70,7 @@ describe('inspect', () => {
   it('refuses paths that escape the package', async () => {
     const dir = await tempDir();
     const file = path.join(dir, 'x.logicx.pkgf');
-    await makeTar(file, [...oneDriveLogicEntries(), { path: '42465074/../../evil' }]);
+    await makeTar(file, [...wrappedLogicEntries(), { path: '42465074/../../evil' }]);
     await assert.rejects(inspect(file), (err) => err instanceof RestoreError && /unsafe path/.test(err.message));
   });
 
@@ -83,8 +83,8 @@ describe('inspect', () => {
 });
 
 describe('restore', () => {
-  it('restores a OneDrive archive into a package next to it', async () => {
-    const { file, target } = await oneDriveFixture();
+  it('restores a .pkgf archive into a package next to it', async () => {
+    const { file, target } = await pkgfFixture();
     const r = await restore(file);
     assert.equal(r.status, 'restored');
     assert.equal(r.target, target);
@@ -99,7 +99,7 @@ describe('restore', () => {
   });
 
   it('skips an existing target, and replaces it with force', async () => {
-    const { file, target } = await oneDriveFixture();
+    const { file, target } = await pkgfFixture();
     await restore(file);
     await writeFile(path.join(target, 'stale'), 'x');
     const skipped = await restore(file);
@@ -111,7 +111,7 @@ describe('restore', () => {
   });
 
   it('writes nothing on a dry run', async () => {
-    const { file, target } = await oneDriveFixture();
+    const { file, target } = await pkgfFixture();
     const r = await restore(file, { dryRun: true });
     assert.equal(r.status, 'dry-run');
     assert.equal(r.info.strip, 1);
@@ -119,7 +119,7 @@ describe('restore', () => {
   });
 
   it('writes to outDir, creating it', async () => {
-    const { file } = await oneDriveFixture();
+    const { file } = await pkgfFixture();
     const out = path.join(await tempDir(), 'a', 'b');
     const r = await restore(file, { outDir: out });
     assert.equal(r.target, path.join(out, 'song.logicx'));
@@ -127,7 +127,7 @@ describe('restore', () => {
   });
 
   it('deletes the original only when asked', async () => {
-    const { file, target } = await oneDriveFixture();
+    const { file, target } = await pkgfFixture();
     await restore(file, { deleteOriginal: true });
     assert.ok(await exists(target));
     assert.ok(!(await exists(file)));
@@ -152,7 +152,7 @@ describe('restore', () => {
   });
 
   it('reports progress', async () => {
-    const { file } = await oneDriveFixture();
+    const { file } = await pkgfFixture();
     const seen = [];
     await restore(file, { onProgress: (read, total) => seen.push([read, total]) });
     assert.ok(seen.length > 0);
@@ -181,7 +181,7 @@ describe('restore', () => {
     const dir = await tempDir();
     const file = path.join(dir, 'bad.logicx.pkgf');
     await makeTar(file, [
-      ...oneDriveLogicEntries('5'),
+      ...wrappedLogicEntries('5'),
       { path: '5/escape', type: 'SymbolicLink', linkpath: '../../../outside' },
     ]);
     await assert.rejects(restore(file), RestoreError);
@@ -209,7 +209,7 @@ describe('restore', () => {
     name.copy(ad, 0x83);
     value.copy(ad, 0x78 + 52);
     await makeTar(file, [
-      ...oneDriveLogicEntries('3'),
+      ...wrappedLogicEntries('3'),
       { path: '3/Media/Audio Files/._kick.wav', body: ad },
     ]);
     const r = await restore(file);
@@ -224,7 +224,7 @@ describe('restore', () => {
   });
 
   it('refuses a truncated archive', async () => {
-    const { file, dir } = await oneDriveFixture();
+    const { file, dir } = await pkgfFixture();
     const bytes = await readFile(file);
     await writeFile(file, bytes.subarray(0, 1024 + 100));
     await assert.rejects(restore(file), RestoreError);

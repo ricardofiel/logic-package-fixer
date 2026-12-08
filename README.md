@@ -105,7 +105,7 @@ them when you copy the project to a Mac.
 
 ## Other archive formats
 
-The tool reads tar archives, which is the format OneDrive uses. If your
+The tool reads tar archives, the format cloud drives have been seen to use. If your
 cloud drive gives you a `.pkgf` file in another format, the tool says so
 and changes nothing. Please
 [open an issue](https://github.com/ricardofiel/logic-package-fixer/issues) and

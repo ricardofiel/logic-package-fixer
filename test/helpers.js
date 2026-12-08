@@ -35,8 +35,8 @@ export async function makeTar(file, entries) {
   );
 }
 
-/** The layout OneDrive produces: a numeric wrapper folder around a Logic project. */
-export function oneDriveLogicEntries(wrapper = '42465074') {
+/** The layout cloud drives produce: a numeric wrapper folder around a Logic project. */
+export function wrappedLogicEntries(wrapper = '42465074') {
   return [
     `${wrapper}/`,
     `${wrapper}/projectData`,

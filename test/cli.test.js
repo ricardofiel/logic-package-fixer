@@ -4,7 +4,7 @@ import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { makeTar, oneDriveLogicEntries, tempDir } from './helpers.js';
+import { makeTar, wrappedLogicEntries, tempDir } from './helpers.js';
 
 const CLI = fileURLToPath(new URL('../src/cli.js', import.meta.url));
 
@@ -18,8 +18,8 @@ function run(args, cwd) {
 
 it('restores every .pkgf in the current directory', async () => {
   const dir = await tempDir();
-  await makeTar(path.join(dir, 'one.logicx.pkgf'), oneDriveLogicEntries('1'));
-  await makeTar(path.join(dir, 'two.logicx.pkgf'), oneDriveLogicEntries('2'));
+  await makeTar(path.join(dir, 'one.logicx.pkgf'), wrappedLogicEntries('1'));
+  await makeTar(path.join(dir, 'two.logicx.pkgf'), wrappedLogicEntries('2'));
   const r = await run([], dir);
   assert.equal(r.code, 0, r.stderr);
   assert.match(r.stdout, /restored 2, skipped 0, failed 0/);
@@ -35,8 +35,8 @@ it('restores every .pkgf in the current directory', async () => {
 
 it('restores a single file argument', async () => {
   const dir = await tempDir();
-  await makeTar(path.join(dir, 'one.logicx.pkgf'), oneDriveLogicEntries());
-  await makeTar(path.join(dir, 'two.logicx.pkgf'), oneDriveLogicEntries());
+  await makeTar(path.join(dir, 'one.logicx.pkgf'), wrappedLogicEntries());
+  await makeTar(path.join(dir, 'two.logicx.pkgf'), wrappedLogicEntries());
   const r = await run(['one.logicx.pkgf'], dir);
   assert.equal(r.code, 0, r.stderr);
   assert.deepEqual((await readdir(dir)).sort(), ['one.logicx', 'one.logicx.pkgf', 'two.logicx.pkgf']);
@@ -44,10 +44,10 @@ it('restores a single file argument', async () => {
 
 it('searches subdirectories with -r and writes nothing with -n', async () => {
   const dir = await tempDir();
-  await makeTar(path.join(dir, 'top.logicx.pkgf'), oneDriveLogicEntries());
+  await makeTar(path.join(dir, 'top.logicx.pkgf'), wrappedLogicEntries());
   const sub = path.join(dir, 'a', 'b');
   await mkdir(sub, { recursive: true });
-  await makeTar(path.join(sub, 'deep.logicx.pkgf'), oneDriveLogicEntries());
+  await makeTar(path.join(sub, 'deep.logicx.pkgf'), wrappedLogicEntries());
   const flat = await run(['-n'], dir);
   assert.match(flat.stdout, /would restore 1,/);
   const deep = await run(['-n', '-r'], dir);
