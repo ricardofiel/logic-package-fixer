@@ -1,6 +1,6 @@
 {
   "name": "logic-package-fixer",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Restore Logic Pro projects and other macOS packages that OneDrive, Google Drive and other cloud drives turned into .pkgf archives on download",
   "keywords": [
     "logic-pro",
