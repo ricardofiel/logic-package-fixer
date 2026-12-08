@@ -186,6 +186,27 @@ npm test
 The tests build small `.pkgf` archives on the fly, so no sample files are
 needed. GitHub Actions runs them on macOS for every push.
 
+### Releasing
+
+The [Publish workflow](.github/workflows/publish.yml) publishes the version in
+`package.json` to npm. It runs the tests first and skips versions that are
+already on npm.
+
+```sh
+npm version patch   # or minor / major: bumps package.json, commits, tags vX.Y.Z
+git push --follow-tags
+```
+
+Pushing the `vX.Y.Z` tag starts the workflow, and the tag must match
+`package.json`. You can also start it by hand from the Actions tab
+(**Publish → Run workflow**), with an optional dry run. Pre-release versions
+such as `1.1.0-beta.1` are published under the `next` dist-tag.
+
+The workflow uses npm
+[trusted publishing](https://docs.npmjs.com/trusted-publishers), so the
+repository holds no npm token. On npmjs.com, the package's settings list this
+repository and `publish.yml` as its trusted publisher.
+
 ## License
 
 MIT
