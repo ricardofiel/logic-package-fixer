@@ -14,9 +14,8 @@ it is really a folder, called a *package*, that holds the project data and
 your audio. GarageBand projects (`.band`) and many other documents work the
 same way.
 
-Cloud drives such as OneDrive and Google Drive can't hand a folder back
-from their website as one download. So when you download a project from the
-web, you get a single file named like this:
+When you download a project from a cloud drive's website, you can end up
+with a single file named like this:
 
 ```
 My Song.logicx.pkgf
@@ -26,6 +25,36 @@ Logic can't open it, and neither can Finder. The project is still all
 there: the `.pkgf` file is a tar archive of the package, wrapped in a
 folder with a number for a name. This tool unpacks it back into
 `My Song.logicx`.
+
+## Why it happens
+
+Packages are a macOS idea. To Windows, Linux, web browsers and cloud
+servers, `My Song.logicx` is an ordinary folder with hundreds of files in
+it. A cloud drive has to choose how to store it: as a folder of separate
+files, or packed into one file. Packing has real advantages. One upload
+replaces hundreds, the project can't end up half-synced, and the macOS
+metadata that only a Mac can store (Finder comments, resource forks)
+survives the trip.
+
+The `.pkgf` files checked so far came from OneDrive, and their contents
+show it packs packages into one file on the Mac:
+
+- They are tar archives, while OneDrive's website downloads ordinary
+  folders as ZIP files, so the archive wasn't made at download time.
+- They contain `._name` files, the format macOS uses for metadata when it
+  writes an archive. So the archive was built on a Mac, by the desktop app.
+- The folder inside has a number for a name (`42465074`) rather than the
+  project's name, which looks like an ID the app chose while packing.
+- `.pkgf` (probably "package file") is the drive's own tag for such an item.
+
+The desktop app on another Mac knows to unpack this format, so when you sync
+with the app you never see a `.pkgf`. The website doesn't unpack it: it
+hands you the stored file as it is, with `.pkgf` added. Your browser saves
+it, macOS doesn't recognise the extension, and Logic can't open it.
+
+Other cloud drives have to deal with packages too, and may do it the same
+way or differently. If yours gives you a `.pkgf` this tool can't read, see
+[Other archive formats](#other-archive-formats).
 
 ## Install
 
