@@ -188,7 +188,7 @@ describe('restore', () => {
     assert.deepEqual(await readdir(dir), ['bad.logicx.pkgf']);
   });
 
-  it('restores macOS metadata stored as "._" files', { skip: process.platform !== 'darwin' && 'macOS only' }, async () => {
+  it('restores macOS metadata stored as "._" files', async () => {
     const dir = await tempDir();
     const file = path.join(dir, 'meta.logicx.pkgf');
     // A minimal AppleDouble file holding one Finder comment.

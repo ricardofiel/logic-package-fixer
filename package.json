@@ -36,6 +36,9 @@
   "engines": {
     "node": ">=22"
   },
+  "os": [
+    "darwin"
+  ],
   "scripts": {
     "test": "node --test \"test/*.test.js\""
   },

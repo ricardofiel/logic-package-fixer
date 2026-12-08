@@ -62,6 +62,10 @@ export async function main(argv = process.argv.slice(2)) {
     process.stdout.write(`${version()}\n`);
     return 0;
   }
+  if (process.platform !== 'darwin') {
+    process.stderr.write('logic-package-fixer runs on macOS only, where Logic Pro runs.\n');
+    return 2;
+  }
   if (o.quiet && o.verbose) {
     process.stderr.write('--quiet and --verbose cannot be used together\n');
     return 2;

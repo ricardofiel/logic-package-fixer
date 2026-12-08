@@ -7,7 +7,7 @@ const PKGF = /\.pkgf$/i;
 // looking inside a project), dependency/VCS folders, and our own temp dirs.
 const SKIP_DIR =
   /(\.(logicx|band|app|bundle|framework|plugin|component|vst3?|photoslibrary|musiclibrary|pages|numbers|key)|\.partial-\d+)$/i;
-const SKIP_NAMES = new Set(['node_modules', '.git', '.Trash', '$RECYCLE.BIN']);
+const SKIP_NAMES = new Set(['node_modules', '.git', '.Trash']);
 
 /** @param {string} name */
 export function isPkgf(name) {

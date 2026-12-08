@@ -41,7 +41,7 @@ or install it once:
 npm install -g logic-package-fixer
 ```
 
-It works on macOS, Windows and Linux.
+It runs on macOS only, like Logic Pro.
 
 ## Usage
 
@@ -85,16 +85,10 @@ For each `<name>.pkgf` file:
 3. Unpacks it into a temporary folder next to the target and removes the
    numbered wrapper folder. Only when that succeeds does it rename the
    folder to `<name>`, so an interrupted run never leaves half a project.
-4. On macOS:
-   - Puts back the file metadata the cloud drive stored as `._name` files
-     (Finder comments, resource forks and other extended attributes), the
-     same way macOS's own `tar` would.
-   - Clears the "downloaded from the internet" quarantine flag.
-
-On Windows and Linux, steps 1–3 produce a normal `.logicx` folder. Copy it
-to a Mac and it opens in Logic. The `._name` files are left in place there,
-because that is how macOS metadata is kept on other systems; Finder merges
-them when you copy the project to a Mac.
+4. Puts back the file metadata the cloud drive stored as `._name` files
+   (Finder comments, resource forks and other extended attributes), the same
+   way macOS's own `tar` would.
+5. Clears the "downloaded from the internet" quarantine flag.
 
 ## Avoiding it next time
 

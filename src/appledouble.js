@@ -132,16 +132,13 @@ async function apply(target, ad) {
 /**
  * Walk `root` and turn every "._name" file that sits beside "name" back
  * into native macOS metadata on "name", then delete it. A "._" file that
- * can't be fully applied is kept, so nothing is lost. macOS only: on other
- * systems the "._" files are the right way to keep the metadata.
+ * can't be fully applied is kept, so nothing is lost.
  *
  * @param {string} root
  * @returns {Promise<{ merged: number, kept: { file: string, problems: string[] }[] }>}
  */
 export async function mergeAppleDoubleTree(root) {
   const result = { merged: 0, kept: [] };
-  if (process.platform !== 'darwin') return result;
-
   async function walk(dir) {
     const entries = await readdir(dir, { withFileTypes: true });
     const names = new Set(entries.map((e) => e.name));

@@ -19,12 +19,10 @@ export async function freeSpace(dir) {
 /**
  * macOS marks files downloaded by a browser as quarantined. Remove that
  * mark from a restored package so Logic opens it without complaint.
- * No-op on other platforms.
  * @param {string} target
  * @returns {Promise<void>} rejects if `xattr` fails
  */
 export function removeQuarantine(target) {
-  if (process.platform !== 'darwin') return Promise.resolve();
   return new Promise((resolve, reject) => {
     execFile('xattr', ['-dr', 'com.apple.quarantine', target], (err, _out, stderr) => {
       if (err) reject(new Error(stderr.trim() || err.message));

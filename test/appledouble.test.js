@@ -94,7 +94,7 @@ it('returns null for data that is not AppleDouble', () => {
   assert.equal(parseAppleDouble(truncated), null);
 });
 
-it('merges "._" files into macOS metadata', { skip: process.platform !== 'darwin' && 'macOS only' }, async () => {
+it('merges "._" files into macOS metadata', async () => {
   const dir = await tempDir();
   await writeFile(path.join(dir, 'take.aif'), 'audio');
   await writeFile(
@@ -125,12 +125,4 @@ it('merges "._" files into macOS metadata', { skip: process.platform !== 'darwin
   assert.equal(hex.replace(/\s/g, '').toLowerCase(), comment.toString('hex'));
   assert.equal(await readFile(path.join(file, '..namedfork', 'rsrc'), 'utf8'), 'RSRC');
   assert.equal(await readFile(file, 'utf8'), 'audio');
-});
-
-it('does nothing outside macOS', { skip: process.platform === 'darwin' && 'non-macOS only' }, async () => {
-  const dir = await tempDir();
-  await writeFile(path.join(dir, 'a'), '');
-  await writeFile(path.join(dir, '._a'), makeAppleDouble({ attrs: [{ name: 'x', value: comment }] }));
-  assert.deepEqual(await mergeAppleDoubleTree(dir), { merged: 0, kept: [] });
-  assert.deepEqual((await readdir(dir)).sort(), ['._a', 'a']);
 });
